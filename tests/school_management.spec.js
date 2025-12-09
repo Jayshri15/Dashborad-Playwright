@@ -19,6 +19,7 @@ test.describe('School Management Tests', () => {
             const url = request.url();
             const method = request.method();
 
+            // Handle GET for Campuses/Schools
             if (method === 'GET' && (url.includes('campuses') || url.includes('schools'))) {
                 await route.fulfill({
                     status: 200,
@@ -37,6 +38,7 @@ test.describe('School Management Tests', () => {
                 return;
             }
 
+            // Handle POST (Create)
             if (method === 'POST' && (url.includes('campuses') || url.includes('schools'))) {
                 const postData = request.postDataJSON();
                 console.log('MOCK: POST Create received:', postData);
@@ -44,12 +46,14 @@ test.describe('School Management Tests', () => {
                 return;
             }
 
+            // Handle PUT/PATCH (Update)
             if ((method === 'PUT' || method === 'PATCH') && (url.includes('campuses') || url.includes('schools'))) {
                 console.log('MOCK: UPDATE received');
                 await route.fulfill({ status: 200, body: JSON.stringify({ success: true, message: 'Updated' }) });
                 return;
             }
 
+            // Handle DELETE
             if (method === 'DELETE' && (url.includes('campuses') || url.includes('schools'))) {
                 console.log('MOCK: DELETE received');
                 await route.fulfill({ status: 200, body: JSON.stringify({ success: true, message: 'Deleted' }) });
@@ -92,7 +96,8 @@ test.describe('School Management Tests', () => {
         await page.goto('https://navgurukul.github.io/Admission-Dashboard/');
         await page.getByRole('button', { name: 'Add Applicant' }).waitFor({ timeout: 15000 });
 
-        // Navigate to Campus page for each test
+        // Navigate to School/Campus page
+        // Use regex for flexibility, but prioritize 'School' if visible
         const campusLink = page.getByRole('link', { name: /School|Campus/i }).first();
         await campusLink.click();
         await expect(page.getByText('Antigravity High School')).toBeVisible({ timeout: 10000 });
@@ -102,36 +107,36 @@ test.describe('School Management Tests', () => {
         // Open Modal
         await page.getByRole('button', { name: /Add Campus|Add School/i }).click();
 
-        // Verify Modal is visible
-        const modal = page.locator('div.fixed.z-50').last();
+        // Verify Modal matches specifically
+        // Filter by text content likely to be in the modal like the input placeholder label or "Add"
+        const modal = page.locator('div.fixed.z-50').filter({ hasText: /Enter .* name|Add/i }).last();
         await expect(modal).toBeVisible();
 
         // Click Cancel
         const cancelButton = modal.locator('button').filter({ hasText: 'Cancel' }).last();
         await cancelButton.click();
 
-        // Verify Modal is hidden (not attached or hidden)
-        // await expect(modal).toBeHidden();
+        // Verify Modal is hidden
+        await expect(modal).toBeHidden();
     });
-
 
     test('should allow creating a school (Standard CRUD)', async ({ page }) => {
         // Open Modal
         await page.getByRole('button', { name: /Add Campus|Add School/i }).click();
 
+        const modal = page.locator('div.fixed.z-50').filter({ hasText: /Enter .* name|Add/i }).last();
+        await expect(modal).toBeVisible();
+
         // Fill Form
-        const nameInput = page.getByPlaceholder('Enter campus name');
-        await nameInput.fill('New Test Campus');
+        const nameInput = page.getByPlaceholder(/Enter .* name/i);
+        await nameInput.fill('New Test School');
 
         // Submit
-        const modal = page.locator('div.fixed.z-50').last();
         const submitButton = modal.locator('button').filter({ hasText: /Add|Save|Submit|Create/i }).last();
         await submitButton.click();
 
-        // We verify that the API was called(via console logs in this setup, or we could spy)
-        // Since we mock success, the modal should close ?
-        //         Let's assume successful creation prompts modal close.
-        await expect(modal).toBeHidden(); // Commented out as behavior is unconfirmed without deeper knowledge, but good practice.
+        // Verify API call happened (captured in logs) and modal closed
+        await expect(modal).toBeHidden();
     });
 
     test('should allow editing and deleting a school', async ({ page }) => {
@@ -145,14 +150,16 @@ test.describe('School Management Tests', () => {
             await row.locator('button').first().click();
         }
 
-        const modal = page.locator('div.fixed.z-50').last();
+        const modal = page.locator('div.fixed.z-50').filter({ hasText: /Enter .* name|Add|Update/i }).last();
         await expect(modal).toBeVisible();
-        const nameInput = page.getByPlaceholder('Enter campus name');
+        const nameInput = page.getByPlaceholder(/Enter .* name/i);
         await expect(nameInput).toHaveValue('Antigravity High School');
         await nameInput.fill('Edited Name');
 
         const updateButton = modal.locator('button').filter({ hasText: /Update|Save|Edit/i }).last();
         await updateButton.click();
+
+        await expect(modal).toBeHidden();
 
         // --- Delete ---
         // Click Delete (Red Trash)
@@ -164,9 +171,12 @@ test.describe('School Management Tests', () => {
         }
 
         // Confirm
-        const confirmButton = modal.locator('button').filter({ hasText: /Delete|Confirm|Yes/i }).last();
+        const confirmModal = page.locator('div.fixed.z-50').filter({ hasText: /Delete|Confirm|Yes/i }).last();
+        const confirmButton = confirmModal.locator('button').filter({ hasText: /Delete|Confirm|Yes/i }).last();
         await expect(confirmButton).toBeVisible();
         await confirmButton.click();
+
+        await expect(confirmModal).toBeHidden();
     });
 
     test('should display pagination controls', async ({ page }) => {
