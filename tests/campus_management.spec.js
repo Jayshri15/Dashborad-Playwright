@@ -140,6 +140,26 @@ test.describe('Campus Management Tests', () => {
         await expect(modal).toBeHidden();
     });
 
+    test('should prevent creating a campus with empty name', async ({ page }) => {
+        // Open Modal
+        await page.getByRole('button', { name: /Add Campus/i }).click();
+
+        const modal = page.locator('div.fixed.z-50').filter({ hasText: /Enter .* name|Add/i }).last();
+        await expect(modal).toBeVisible();
+
+        // Leave name empty
+        const nameInput = page.getByPlaceholder(/Enter .* name/i);
+        await nameInput.fill('');
+
+        // Submit
+        const submitButton = modal.locator('button').filter({ hasText: /Add|Save|Submit|Create/i }).last();
+        await submitButton.click();
+
+        // Expectation: Modal should still be visible OR Error message
+        // If the app is perfect, it should NOT close the modal on invalid input
+        await expect(modal).toBeVisible();
+    });
+
     test('should allow editing and deleting a campus', async ({ page }) => {
         const row = page.locator('tr').filter({ hasText: 'Pune Campus' });
 

@@ -139,6 +139,25 @@ test.describe('School Management Tests', () => {
         await expect(modal).toBeHidden();
     });
 
+    test('should prevent creating a school with empty name', async ({ page }) => {
+        // Open Modal
+        await page.getByRole('button', { name: /Add Campus|Add School/i }).click();
+
+        const modal = page.locator('div.fixed.z-50').filter({ hasText: /Enter .* name|Add/i }).last();
+        await expect(modal).toBeVisible();
+
+        // Leave name empty
+        const nameInput = page.getByPlaceholder(/Enter .* name/i);
+        await nameInput.fill('');
+
+        // Submit
+        const submitButton = modal.locator('button').filter({ hasText: /Add|Save|Submit|Create/i }).last();
+        await submitButton.click();
+
+        // Expectation: Modal should still be visible OR Error message
+        await expect(modal).toBeVisible();
+    });
+
     test('should allow editing and deleting a school', async ({ page }) => {
         const row = page.locator('tr').filter({ hasText: 'Antigravity High School' });
 
@@ -147,14 +166,16 @@ test.describe('School Management Tests', () => {
         if (await editButton.isVisible()) {
             await editButton.click();
         } else {
+            // Fallback
             await row.locator('button').first().click();
         }
 
         const modal = page.locator('div.fixed.z-50').filter({ hasText: /Enter .* name|Add|Update/i }).last();
         await expect(modal).toBeVisible();
+
         const nameInput = page.getByPlaceholder(/Enter .* name/i);
         await expect(nameInput).toHaveValue('Antigravity High School');
-        await nameInput.fill('Edited Name');
+        await nameInput.fill('Edited School Name');
 
         const updateButton = modal.locator('button').filter({ hasText: /Update|Save|Edit/i }).last();
         await updateButton.click();
